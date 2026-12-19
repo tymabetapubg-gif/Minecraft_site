@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MC Web Launcher — Вход на Java-серверы</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 20px; color: #f3f4f6;
+      background: radial-gradient(circle at top, #1f3d1e 0%, #0f172a 60%, #090d16 100%);
+    }
+    .card {
+      width: 100%; max-width: 480px;
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px; padding: 26px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    h1 { font-size: 26px; color: #7ee85a; margin-bottom: 4px; }
+    .sub { font-size: 13px; color: #9ca3af; margin-bottom: 18px; }
+    .status {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12px; padding: 6px 10px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06); margin-bottom: 18px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }
+    .dot.ok { background: #22c55e; }
+    .dot.err { background: #ef4444; }
+    label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 5px; margin-top: 12px; }
+    input, select {
+      width: 100%; padding: 11px 12px; border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #0b1220; color: #fff; font-size: 14px; outline: none;
+    }
+    input:focus, select:focus { border-color: #7ee85a; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      font-size: 12px; padding: 5px 10px; border-radius: 6px; cursor: pointer;
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e5e7eb;
+    }
+    .chip:hover { background: rgba(126, 232, 90, 0.2); border-color: #7ee85a; }
+    button {
+      width: 100%; margin-top: 20px; padding: 13px;
+      font-size: 16px; font-weight: 700; cursor: pointer;
+      border: none; border-radius: 8px; color: #0c1f09; background: #7ee85a;
+      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25);
+    }
+    button:hover { filter: brightness(1.06); }
+    .warn {
+      margin-top: 16px; padding: 10px 12px; border-radius: 8px;
+      background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35);
+      font-size: 12px; line-height: 1.5; color: #fde68a;
+    }
+    .note { margin-top: 10px; font-size: 11px; color: #9ca3af; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>MC Web Launcher</h1>
+    <p class="sub">Вход на реальные Minecraft Java-серверы прямо из браузера</p>
+
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <span id="status-text">Проверка прокси...</span>
+    </div>
+
+    <form id="form">
+      <label for="ip">Адрес сервера (IP или домен, можно с :портом)</label>
+      <input id="ip" placeholder="например: play.funtime.su" required />
+
+      <div class="chips">
+        <span class="chip" data-ip="play.funtime.su" data-ver="1.16.5">FunTime (1.16.5)</span>
+        <span class="chip" data-ip="mc.reallyworld.ru" data-ver="1.16.5">ReallyWorld (1.16.5)</span>
+        <span class="chip" data-ip="play.mcraft.fun" data-ver="auto">mcraft.fun (тест)</span>
+      </div>
+
+      <label for="username">Никнейм</label>
+      <input id="username" placeholder="SteveWeb123" value="" maxlength="16" required />
+
+      <label for="version">Версия протокола</label>
+      <select id="version">
+        <option value="auto">Автоопределение</option>
+        <option value="1.21.4">1.21.4</option>
+        <option value="1.21.1">1.21.1</option>
+        <option value="1.20.4">1.20.4</option>
+        <option value="1.19.4">1.19.4</option>
+        <option value="1.16.5">1.16.5</option>
+        <option value="1.12.2">1.12.2</option>
+        <option value="1.8.8">1.8.8</option>
+      </select>
+
+      <label for="proxy">Прокси (WebSocket → TCP)</label>
+      <select id="proxy">
+        <option value="self">Этот Railway-сервер (рекомендуется)</option>
+        <option value="https://proxy.mcraft.fun">Публичный proxy.mcraft.fun</option>
+        <option value="custom">Свой URL прокси...</option>
+      </select>
+      <input id="custom-proxy" placeholder="https://my-proxy.example.com" style="display:none; margin-top:8px;" />
+
+      <button type="submit">Подключиться к серверу</button>
+    </form>
+
+    <div class="warn">
+      <b>Важно про FunTime / ReallyWorld:</b> технически подключение идёт через настоящий Minecraft-протокол,
+      но на крупных серверах могут быть античит, капча или блокировка облачных IP (Railway) —
+      используй тестовый ник, чтобы не рисковать основным аккаунтом.
+    </div>
+    <p class="note">
+      Работает на базе движка <b>mcraft.fun</b> + твоего WebSocket→TCP прокси.<br>
+      Обычные ванильные и Paper-серверы (offline / cracked) работают лучше всего.
+    </p>
+  </div>
+
+  <script>
+    const dot = document.getElementById('dot');
+    const statusText = document.getElementById('status-text');
+    const ipInput = document.getElementById('ip');
+    const userInput = document.getElementById('username');
+    const verSelect = document.getElementById('version');
+    const proxySelect = document.getElementById('proxy');
+    const customProxy = document.getElementById('custom-proxy');
+
+    // Случайный тестовый ник по умолчанию
+    userInput.value = 'WebPlayer' + Math.floor(100 + Math.random() * 899);
+
+    // Быстрые кнопки серверов
+    document.querySelectorAll('.chip').forEach(ch => {
+      ch.onclick = () => {
+        ipInput.value = ch.dataset.ip;
+        verSelect.value = ch.dataset.ver;
+      };
+    });
+
+    proxySelect.onchange = () => {
+      customProxy.style.display = proxySelect.value === 'custom' ? 'block' : 'none';
+    };
+
+    // Проверка своего Railway-прокси
+    fetch('/health')
+      .then(r => r.json())
+      .then(d => {
+        if (d.ok) {
+          dot.className = 'dot ok';
+          statusText.textContent = 'Твой прокси онлайн: ' + location.origin;
+        } else {
+          throw new Error();
+        }
+      })
+      .catch(() => {
+        dot.className = 'dot err';
+        statusText.textContent = 'Прокси не отвечает (запусти через Railway / node server.js)';
+      });
+
+    // Открываем настоящий веб-клиент mcraft.fun с параметрами и нашим прокси
+    document.getElementById('form').onsubmit = (e) => {
+      e.preventDefault();
+      const ip = ipInput.value.trim();
+      const username = userInput.value.trim();
+      const version = verSelect.value;
+      const proxyUrl = proxySelect.value === 'self'
+        ? location.origin
+        : (proxySelect.value === 'custom' ? customProxy.value.trim() : proxySelect.value);
+
+      if (!ip || !proxyUrl) return;
+
+      const url = new URL('https://mcraft.fun/');
+      url.searchParams.set('ip', ip);
+      if (username) url.searchParams.set('username', username);
+      if (version && version !== 'auto') url.searchParams.set('version', version);
+      url.searchParams.set('proxy', proxyUrl.replace(/\/+$/, ''));
+
+      window.open(url.toString(), '_blank');
+    };
+  </script>
+</body>
+</html>
